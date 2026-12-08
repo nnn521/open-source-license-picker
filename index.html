@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Source License Picker</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1a2233; --muted: #5b6472;
+    --accent: #2563eb; --accent-soft: #dbeafe; --border: #e2e8f0;
+    --good: #15803d; --warn: #b45309; --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.55;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 40px 16px 64px;
+  }
+  .wrap { width: 100%; max-width: 720px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { font-size: 32px; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin-top: 8px; font-size: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 28px; box-shadow: 0 2px 10px rgba(15, 23, 42, .05); margin-bottom: 20px;
+  }
+  .progress { display: flex; gap: 8px; margin-bottom: 20px; }
+  .progress i { flex: 1; height: 6px; border-radius: 999px; background: var(--border); }
+  .progress i.on { background: var(--accent); }
+  .step-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  h2 { font-size: 21px; margin-bottom: 8px; }
+  .hint { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .choices { display: grid; gap: 10px; }
+  .choice {
+    text-align: left; font: inherit; font-size: 15px; cursor: pointer;
+    background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .choice:hover { border-color: var(--accent); background: #f8faff; }
+  .choice small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .choice .arrow { color: var(--accent); font-weight: 700; }
+  .result-head { text-align: center; margin-bottom: 8px; }
+  .result-head .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--good); background: #dcfce7;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .result-head h2 { font-size: 28px; }
+  .result-head .aka { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .result-head p.summary { margin-top: 12px; font-size: 16px; }
+  .terms { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 20px 0; }
+  .terms div { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .terms h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+  .terms .ok h3 { color: var(--good); }
+  .terms .must h3 { color: var(--accent); }
+  .terms .not h3 { color: var(--warn); }
+  .terms ul { list-style: none; font-size: 13.5px; color: #334155; }
+  .terms li { margin-bottom: 4px; }
+  .terms li::before { content: "· "; font-weight: 700; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button.btn {
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    border-radius: 10px; padding: 11px 20px; border: 1.5px solid var(--accent);
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button.ghost { background: #fff; color: var(--accent); }
+  .copied { color: var(--good); font-size: 13px; font-weight: 600; text-align: center; margin-top: 8px; min-height: 18px; }
+  .why { background: #f8fafc; border: 1px dashed var(--border); border-radius: 10px; padding: 14px 16px; font-size: 14px; color: var(--muted); margin-top: 16px; }
+  .why b { color: var(--ink); }
+  .compare h2 { font-size: 19px; margin-bottom: 4px; }
+  .compare > p { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .license-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border-top: 1px solid var(--border); padding: 13px 2px; cursor: pointer;
+  }
+  .license-row:first-of-type { border-top: none; }
+  .license-row:hover .lname { color: var(--accent); }
+  .lname { font-weight: 700; font-size: 15px; }
+  .license-row small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .license-row .pick { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  footer a { color: var(--accent); }
+  @media (max-width: 560px) {
+    .terms { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+    .card { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Open Source • GHW</span>
+    <h1>Open Source License Picker</h1>
+    <p>Answer 3 quick questions and get the right license for your project.</p>
+  </header>
+
+  <!-- Quiz -->
+  <section class="card" id="quizCard">
+    <div class="progress" id="progress"><i class="on"></i><i></i><i></i></div>
+    <div class="step-label" id="stepLabel">Question 1 of 3</div>
+    <h2 id="question">Should people who modify your code share their changes under the same license?</h2>
+    <p class="hint" id="hint">This is called “copyleft”. Picking “yes” keeps your project — and everything built on it — open forever.</p>
+    <div class="choices" id="choices"></div>
+  </section>
+
+  <!-- Result -->
+  <section class="card" id="resultCard" hidden>
+    <div class="result-head">
+      <span class="tag">Your match</span>
+      <h2 id="recName">MIT License</h2>
+      <div class="aka" id="recAka">Short, simple and permissive</div>
+      <p class="summary" id="recSummary"></p>
+    </div>
+    <div class="terms">
+      <div class="ok"><h3>✓ You can</h3><ul id="canList"></ul></div>
+      <div class="must"><h3>⚑ You must</h3><ul id="mustList"></ul></div>
+      <div class="not"><h3>✕ You can't</h3><ul id="cantList"></ul></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="copyBtn">Copy license name</button>
+      <button class="btn ghost" id="restartBtn">Start over</button>
+    </div>
+    <div class="copied" id="copiedMsg"></div>
+    <div class="why" id="whyBox"></div>
+  </section>
+
+  <!-- Compare -->
+  <section class="card compare">
+    <h2>Compare all four</h2>
+    <p>Tap any license to see it as your recommendation.</p>
+    <div id="licenseList"></div>
+  </section>
+
+  <footer>
+    Plain-language summaries only — not legal advice. Read the full license text before you ship.<br>
+    Built for MLH Global Hack Week: Open Source Week.
+  </footer>
+</div>
+
+<script>
+var LICENSES = {
+  "MIT": {
+    aka: "Short, simple and permissive",
+    summary: "The most popular permissive license. Do almost anything with the code — just keep the copyright notice attached.",
+    can: ["Use commercially", "Modify the code", "Distribute it", "Use it privately", "Sublicense it"],
+    must: ["Keep the license + copyright notice"],
+    cant: ["Hold the author liable"],
+    why: "You picked a permissive license without copyleft or patent clauses — MIT is the shortest, most widely understood way to say “use it freely”."
+  },
+  "Apache-2.0": {
+    aka: "Permissive, with patent protection",
+    summary: "Like MIT, but with an explicit patent grant: contributors give users a patent license, so nobody can sue over patents in the code.",
+    can: ["Use commercially", "Modify the code", "Distribute it", "Use it privately", "Use patents in the code"],
+    must: ["Keep the license + copyright notice", "Note any files you changed"],
+    cant: ["Hold the author liable", "Use trademarks to endorse"],
+    why: "You wanted permissive terms plus patent protection — Apache-2.0 is the standard pick for projects where patents might matter."
+  },
+  "GPL-3.0": {
+    aka: "Strong copyleft — stay open",
+    summary: "Anyone who distributes your code — or a modified version — must share their source under the same license. Freedom, enforced.",
+    can: ["Use commercially", "Modify the code", "Distribute it", "Use it privately", "Use patents in the code"],
+    must: ["Share source under GPL-3.0", "Keep the license + copyright notice", "Note any files you changed"],
+    cant: ["Close the source", "Hold the author liable", "Add extra restrictions"],
+    why: "You wanted modified versions to stay open — GPL-3.0 is the strongest copyleft license and guarantees derivatives stay free."
+  },
+  "BSD-3-Clause": {
+    aka: "Permissive, protects your name",
+    summary: "Almost as short as MIT, with one extra rule: nobody may use your name or your contributors' names to endorse their product.",
+    can: ["Use commercially", "Modify the code", "Distribute it", "Use it privately", "Sublicense it"],
+    must: ["Keep the license + copyright notice"],
+    cant: ["Use your name to endorse", "Hold the author liable"],
+    why: "You wanted permissive terms and to stop others from using your name to promote their work — BSD-3-Clause adds exactly that clause."
+  }
+};
+
+var QUESTIONS = [
+  {
+    q: "Should people who modify your code share their changes under the same license?",
+    hint: "This is called “copyleft”. Picking “yes” keeps your project — and everything built on it — open forever.",
+    options: [
+      { label: "Yes — keep it open", sub: "Modified versions must stay under the same license", next: "GPL-3.0" },
+      { label: "No — let them do what they want", sub: "Even closing the source or using it in a paid product", next: 1 }
+    ]
+  },
+  {
+    q: "Do you want explicit patent protection for everyone using your code?",
+    hint: "A patent grant stops contributors from later suing users over patents covering their contributions.",
+    options: [
+      { label: "Yes — add patent protection", sub: "Contributors grant a patent license with their code", next: "Apache-2.0" },
+      { label: "No — keep it simple", sub: "A short license is enough for this project", next: 2 }
+    ]
+  },
+  {
+    q: "Should nobody be allowed to use your name to promote their product?",
+    hint: "Without this clause, someone could say “built by the author of X” to advertise their own software.",
+    options: [
+      { label: "Yes — protect my name", sub: "No endorsement using my name or contributors' names", next: "BSD-3-Clause" },
+      { label: "No — I don't mind", sub: "The shortest license wins", next: "MIT" }
+    ]
+  }
+];
+
+var step = 0;
+
+function renderQuestion() {
+  var q = QUESTIONS[step];
+  document.getElementById("stepLabel").textContent = "Question " + (step + 1) + " of 3";
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("hint").textContent = q.hint;
+  var bars = document.getElementById("progress").children;
+  for (var i = 0; i < bars.length; i++) bars[i].className = i <= step ? "on" : "";
+  var box = document.getElementById("choices");
+  box.innerHTML = "";
+  q.options.forEach(function (opt) {
+    var b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = "<span>" + opt.label + "<small>" + opt.sub + "</small></span><span class='arrow'>&rarr;</span>";
+    b.onclick = function () { answer(opt.next); };
+    box.appendChild(b);
+  });
+}
+
+function answer(next) {
+  if (typeof next === "string") { showResult(next); return; }
+  step = next;
+  renderQuestion();
+}
+
+function fillList(id, items) {
+  document.getElementById(id).innerHTML = items.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+}
+
+function showResult(name) {
+  var lic = LICENSES[name];
+  document.getElementById("quizCard").hidden = true;
+  document.getElementById("resultCard").hidden = false;
+  document.getElementById("recName").textContent = name + " License";
+  document.getElementById("recAka").textContent = lic.aka;
+  document.getElementById("recSummary").textContent = lic.summary;
+  fillList("canList", lic.can);
+  fillList("mustList", lic.must);
+  fillList("cantList", lic.cant);
+  document.getElementById("whyBox").innerHTML = "<b>Why this one?</b> " + lic.why;
+  document.getElementById("copiedMsg").textContent = "";
+  document.getElementById("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("copyBtn").onclick = function () {
+  var name = document.getElementById("recName").textContent;
+  function done() { document.getElementById("copiedMsg").textContent = "Copied: " + name; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(name).then(done, function () { fallbackCopy(name); done(); });
+  } else { fallbackCopy(name); done(); }
+};
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+document.getElementById("restartBtn").onclick = function () {
+  step = 0;
+  document.getElementById("resultCard").hidden = true;
+  document.getElementById("quizCard").hidden = false;
+  renderQuestion();
+  document.getElementById("quizCard").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+// Compare list
+var list = document.getElementById("licenseList");
+Object.keys(LICENSES).forEach(function (name) {
+  var row = document.createElement("div");
+  row.className = "license-row";
+  row.innerHTML = "<span class='lname'>" + name + " License<small>" + LICENSES[name].aka + "</small></span><span class='pick'>View →</span>";
+  row.onclick = function () { showResult(name); };
+  list.appendChild(row);
+});
+
+renderQuestion();
+</script>
+</body>
+</html>
